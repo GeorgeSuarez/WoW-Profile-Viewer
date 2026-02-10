@@ -49,10 +49,7 @@ async function getAccessToken(): Promise<string> {
 
 async function blizzardFetch<T>(endpoint: string): Promise<T> {
   const token = await getAccessToken();
-  const separator = endpoint.includes('?') ? '&' : '?';
-  const url = `https://${REGION}.api.blizzard.com${endpoint}${separator}namespace=${NAMESPACE}&locale=${LOCALE}`;
-  
-  console.log('Fetching:', url);
+  const url = `https://${REGION}.api.blizzard.com${endpoint}&namespace=${NAMESPACE}&locale=${LOCALE}`;
   
   const response = await fetch(url, {
     headers: {
@@ -61,8 +58,9 @@ async function blizzardFetch<T>(endpoint: string): Promise<T> {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error('Blizzard API error:', response.status, errorText);
+    if (response.status === 404) {
+      throw new Error('Character does not exist for that realm');
+    }
     throw new Error(`Blizzard API error: ${response.status} ${response.statusText}`);
   }
 
@@ -74,7 +72,7 @@ export async function getCharacterProfile(realm: string, characterName: string):
   const encodedName = encodeURIComponent(characterName.toLowerCase());
   
   // Fetch character summary
-  const characterData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}`);
+  const characterData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}?`);
   
   const character: WoWCharacter = {
     name: characterData.name,
@@ -88,7 +86,7 @@ export async function getCharacterProfile(realm: string, characterName: string):
   };
 
   // Fetch achievements
-  const achievementsData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/achievements`);
+  const achievementsData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/achievements?`);
   const achievements: WoWAchievement[] = (achievementsData.achievements || []).map((ach: any) => ({
     id: ach.achievement.id,
     name: ach.achievement.name,
@@ -100,11 +98,11 @@ export async function getCharacterProfile(realm: string, characterName: string):
   }));
 
   // Fetch mounts
-  const mountsData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/collections/mounts`);
+  const mountsData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/collections/mounts?`);
   const collectedMounts = mountsData.mounts || [];
   
   // Fetch all mounts to get total count
-  const allMountsData = await blizzardFetch<any>(`/data/wow/mount/index`);
+  const allMountsData = await blizzardFetch<any>(`/data/wow/mount/index?`);
   const allMounts = allMountsData.mounts || [];
   
   const mounts: WoWMount[] = collectedMounts.map((mount: any) => ({
@@ -117,11 +115,11 @@ export async function getCharacterProfile(realm: string, characterName: string):
   }));
 
   // Fetch toys
-  const toysData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/collections/toys`);
+  const toysData = await blizzardFetch<any>(`/profile/wow/character/${encodedRealm}/${encodedName}/collections/toys?`);
   const collectedToys = toysData.toys || [];
   
   // Fetch all toys to get total count
-  const allToysData = await blizzardFetch<any>(`/data/wow/toy/index`);
+  const allToysData = await blizzardFetch<any>(`/data/wow/toy/index?`);
   const allToys = allToysData.toys || [];
   
   const toys: WoWToy[] = collectedToys.map((toy: any) => ({
