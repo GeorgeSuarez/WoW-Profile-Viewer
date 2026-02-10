@@ -7,6 +7,7 @@ export interface WoWCharacter {
   class: string;
   active_spec: string;
   gender: string;
+  profile_image_url?: string;
 }
 
 export interface WoWAchievement {
@@ -17,7 +18,7 @@ export interface WoWAchievement {
   is_completed: boolean;
   completed_timestamp?: number;
   category?: string;
-  icon?: string;
+  icon_url?: string;
 }
 
 export interface WoWMount {
@@ -27,7 +28,8 @@ export interface WoWMount {
   source?: string;
   is_collected: boolean;
   is_useable: boolean;
-  icon?: string;
+  image_url?: string;
+  icon_url?: string;
 }
 
 export interface WoWToy {
@@ -36,7 +38,7 @@ export interface WoWToy {
   description?: string;
   source?: string;
   is_collected: boolean;
-  icon?: string;
+  icon_url?: string;
 }
 
 export interface CharacterProfile {
@@ -64,4 +66,10 @@ export interface BlizzardTokenResponse {
   token_type: string;
   expires_in: number;
   scope: string;
+}
+
+export interface WoWRealm {
+  id: number;
+  name: string;
+  slug: string;
 }
