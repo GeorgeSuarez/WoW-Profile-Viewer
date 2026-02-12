@@ -18,6 +18,7 @@ export interface WoWAchievement {
   is_completed: boolean;
   completed_timestamp?: number;
   category?: string;
+  expansion?: string;
   icon_url?: string;
 }
 

@@ -124,7 +124,7 @@ export async function getRealms(): Promise<WoWRealm[]> {
   }));
 }
 
-function realmToSlug(realm: string): string {
+export function realmToSlug(realm: string): string {
   // Convert realm name to slug: lowercase, replace spaces and special chars with hyphens
   return realm
     .toLowerCase()
@@ -185,9 +185,92 @@ export async function getCharacterProfile(realm: string, characterName: string):
     .sort((a: any, b: any) => (b.completed_timestamp || 0) - (a.completed_timestamp || 0))
     .slice(0, 10);
   
+  // Helper function to determine achievement category based on name and ID
+  function determineCategory(ach: any): string {
+    const name = ach.achievement.name.toLowerCase();
+    const description = (ach.achievement.description || '').toLowerCase();
+    const id = ach.achievement.id;
+    
+    // Player vs. Player
+    if (name.includes('arena') || name.includes('battleground') || name.includes('rated') || 
+        name.includes('honor') || name.includes('combat') || name.includes('kill') ||
+        name.includes('victory') || description.includes('arena') || description.includes('battleground')) {
+      return 'Player vs. Player';
+    }
+    
+    // Dungeons & Raids
+    if (name.includes('dungeon') || name.includes('raid') || name.includes('boss') || 
+        name.includes('defeat') || name.includes('clear') || name.includes('run') ||
+        name.includes('mythic') || name.includes('heroic') || name.includes('challenge') ||
+        description.includes('dungeon') || description.includes('raid')) {
+      return 'Dungeons & Raids';
+    }
+    
+    // Quests
+    if (name.includes('quest') || name.includes('story') || name.includes('campaign') ||
+        name.includes('chapter') || name.includes('complete') && description.includes('quest')) {
+      return 'Quests';
+    }
+    
+    // Exploration
+    if (name.includes('explore') || name.includes('discover') || name.includes('zone') ||
+        name.includes('areas') || name.includes('world') || name.includes('map') ||
+        description.includes('explore')) {
+      return 'Exploration';
+    }
+    
+    // Professions
+    const professions = ['alchemy', 'blacksmithing', 'enchanting', 'engineering', 'inscription',
+                        'jewelcrafting', 'leatherworking', 'tailoring', 'cooking', 'first aid',
+                        'fishing', 'archaeology', 'herbalism', 'mining', 'skinning'];
+    for (const prof of professions) {
+      if (name.includes(prof) || description.includes(prof)) {
+        return 'Professions';
+      }
+    }
+    
+    // Reputation
+    if (name.includes('reputation') || name.includes('exalted') || name.includes('honored') ||
+        name.includes('faction') || name.includes('renown') || description.includes('reputation')) {
+      return 'Reputation';
+    }
+    
+    // World Events
+    const events = ['hallow', 'winter veil', 'noblegarden', 'children', 'brewfest', 'midsummer',
+                   'lunar festival', 'love', 'pilgrim', 'day of the dead', 'halloween'];
+    for (const event of events) {
+      if (name.includes(event) || description.includes(event)) {
+        return 'World Events';
+      }
+    }
+    
+    // Pet Battles
+    if (name.includes('pet') || name.includes('companion') || name.includes('battle pet') ||
+        name.includes('collect') && description.includes('pet')) {
+      return 'Pet Battles';
+    }
+    
+    // Collections
+    if (name.includes('mount') || name.includes('toy') || name.includes('heirloom') ||
+        name.includes('tabard') || name.includes('appearance') || name.includes('transmog') ||
+        name.includes('wardrobe')) {
+      return 'Collections';
+    }
+    
+    // Character Progression
+    if (name.includes('level') || name.includes('ilevel') || name.includes('achievement points') ||
+        name.includes('milestone') || name.includes('max level')) {
+      return 'Character';
+    }
+    
+    // Return API category or General
+    return ach.achievement.category?.name || 'General';
+  }
+
   // Fetch details concurrently for better performance
   const achievementDetailsPromises = completedAchievements.map(async (ach: any) => {
     const details = await fetchAchievementDetails(ach.achievement.id);
+    const category = determineCategory(ach);
     return {
       id: ach.achievement.id,
       name: ach.achievement.name,
@@ -195,7 +278,8 @@ export async function getCharacterProfile(realm: string, characterName: string):
       points: details.points,
       is_completed: true,
       completed_timestamp: ach.completed_timestamp,
-      category: ach.achievement.category?.name,
+      category: category,
+      expansion: ach.achievement.category?.parent_category?.name,
       icon_url: details.icon_url,
     };
   });
@@ -205,15 +289,19 @@ export async function getCharacterProfile(realm: string, characterName: string):
   // Add incomplete achievements without details (for stats)
   const incompleteAchievements = achievementList
     .filter((ach: any) => ach.completed_timestamp === undefined)
-    .map((ach: any) => ({
-      id: ach.achievement.id,
-      name: ach.achievement.name,
-      description: ach.achievement.description || '',
-      points: 0,
-      is_completed: false,
-      completed_timestamp: undefined,
-      category: ach.achievement.category?.name,
-    }));
+    .map((ach: any) => {
+      const category = determineCategory(ach);
+      return {
+        id: ach.achievement.id,
+        name: ach.achievement.name,
+        description: ach.achievement.description || '',
+        points: 0,
+        is_completed: false,
+        completed_timestamp: undefined,
+        category: category,
+        expansion: ach.achievement.category?.parent_category?.name,
+      };
+    });
   
   const achievements: WoWAchievement[] = [...completedAchievementsWithDetails, ...incompleteAchievements];
 
